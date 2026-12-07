@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps Lab 9 — Kubernetes Microservices</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:32px;background:linear-gradient(135deg,#667eea,#764ba2);font-family:system-ui,sans-serif;min-height:100vh;color:#172033}.card{max-width:900px;margin:auto;background:#fff;border-radius:18px;padding:36px;box-shadow:0 16px 50px #171c3a55}h1,h2{text-align:center}h1{color:#596ad5;margin:0}h2{font-size:16px;font-weight:500;color:#6650a4;margin:8px 0 28px}table{width:100%;border-collapse:collapse}th{background:#667eea;color:#fff;text-align:left;padding:13px}td{padding:12px;border-bottom:1px solid #e5e7eb}.status{text-align:center;background:#e8f5e9;color:#247044;border-radius:8px;padding:13px;margin-top:24px}.button{display:block;margin:20px auto 0;border:0;border-radius:8px;background:#667eea;color:white;padding:10px 24px;font-size:16px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>DevOps Lab 9</h1>
+    <h2>Kubernetes Microservices — Student Manager</h2>
+    <table id="students"><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody><tr><td colspan="3">Loading…</td></tr></tbody></table>
+    <p class="status" id="status">Connecting to API…</p>
+    <button class="button" onclick="loadData()">Refresh Data</button>
+  </main>
+  <script src="/config.js"></script>
+  <script>
+    const API_URL = window.LAB9_API_URL || 'http://127.0.0.1:30000';
+    async function loadData() {
+      const status = document.getElementById('status');
+      status.textContent = 'Loading…';
+      try {
+        const response = await fetch(`${API_URL}/api/students`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        document.querySelector('#students tbody').innerHTML = result.data.map((student) => `<tr><td>${student.id}</td><td>${student.name}</td><td>${student.grade}</td></tr>`).join('');
+        status.textContent = `Connected to API | Students: ${result.data.length} | Kubernetes Microservices WORKING! | ${result.version}`;
+      } catch (error) {
+        status.textContent = `Cannot connect to API: ${error.message}`;
+      }
+    }
+    loadData();
+  </script>
+</body>
+</html>

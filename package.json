@@ -1,0 +1,12 @@
+{
+  "name": "lab9-kubernetes-exercise",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test apps/student-api/server.test.js",
+    "capture": "node scripts/capture-screenshots.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.1"
+  }
+}

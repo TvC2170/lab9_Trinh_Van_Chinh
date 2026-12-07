@@ -1,0 +1,216 @@
+name: Lab 9 Minikube Kubernetes evidence
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'results/**'
+      - 'screenshots/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lab9-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lab9:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node and browser screenshot tools
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install app tests, browser and terminal capture utilities
+        run: |
+          set -euo pipefail
+          mkdir -p results screenshots
+          for file in minikube-ready deployment-pods self-healing microservices-all scale-update; do
+            printf 'Minikube step has not produced output yet.\n' > "results/$file.log"
+          done
+          npm ci
+          npm test 2>&1 | tee results/api-unit-tests.log
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y xterm xvfb scrot
+          printf 'Student: Trịnh Văn Chinh (dtc235180026)\nRun: %s\nCommit: %s\n' \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$GITHUB_SHA" > results/RUN-INFO.txt
+
+      - name: Install Minikube and kubectl
+        run: |
+          set -euo pipefail
+          curl -fsSLo minikube https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+          sudo install minikube /usr/local/bin/minikube
+          stable=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+          curl -fsSLo kubectl "https://dl.k8s.io/release/${stable}/bin/linux/amd64/kubectl"
+          sudo install kubectl /usr/local/bin/kubectl
+          minikube version
+          kubectl version --client
+
+      - name: Start Minikube and deploy Nginx Deployment plus Services
+        run: |
+          set -euo pipefail
+          minikube start --driver=docker --memory=4096 --cpus=2 --wait=all --wait-timeout=6m
+          {
+            echo '$ minikube status'
+            minikube status
+            echo '$ kubectl get nodes -o wide'
+            kubectl get nodes -o wide
+            echo '$ kubectl version --client'
+            kubectl version --client
+          } 2>&1 | tee results/minikube-ready.log
+          kubectl apply -f deployment-nginx.yaml
+          kubectl rollout status deployment/nginx-deployment --timeout=180s
+          kubectl apply -f service-nginx.yaml
+          {
+            echo '$ kubectl get deployments,pods -l app=nginx -o wide'
+            kubectl get deployments,pods -l app=nginx -o wide
+            echo '$ kubectl describe deployment nginx-deployment'
+            kubectl describe deployment nginx-deployment
+            echo '$ kubectl get services'
+            kubectl get services
+          } 2>&1 | tee results/deployment-pods.log
+
+      - name: Verify Deployment self-healing and NodePort Service
+        run: |
+          set -euo pipefail
+          before_names=$(kubectl get pods -l app=nginx -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | sort)
+          old_pod=$(printf '%s\n' "$before_names" | head -n 1)
+          echo "Delete pod: $old_pod" | tee results/self-healing.log
+          kubectl delete pod "$old_pod" | tee -a results/self-healing.log
+          new_pod=''
+          for attempt in $(seq 1 40); do
+            after_names=$(kubectl get pods -l app=nginx -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | sort)
+            ready_count=$(kubectl get pods -l app=nginx --no-headers | awk '$2 == "1/1" {n++} END {print n+0}')
+            new_pod=$(comm -13 <(printf '%s\n' "$before_names") <(printf '%s\n' "$after_names") | head -n 1)
+            if [[ "$ready_count" == '3' && -n "$new_pod" ]]; then break; fi
+            sleep 2
+          done
+          test -n "$new_pod" && test "$ready_count" = '3'
+          printf 'Replacement pod: %s\n' "$new_pod" | tee -a results/self-healing.log
+          kubectl get pods -l app=nginx -o wide | tee -a results/self-healing.log
+          kubectl get rs -l app=nginx | tee -a results/self-healing.log
+          kubectl port-forward service/nginx-service-np 18080:80 > results/nginx-port-forward.log 2>&1 &
+          NGINX_PF=$!
+          trap 'kill "$NGINX_PF" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:18080/ >/dev/null && break; sleep 2; done
+          {
+            echo '$ kubectl get service nginx-service-np'
+            kubectl get service nginx-service-np
+            echo '$ curl http://127.0.0.1:18080 (NodePort Service via port-forward)'
+            curl --fail --silent --show-error --output /dev/null --write-out 'HTTP %{http_code}\n' http://127.0.0.1:18080/
+          } 2>&1 | tee -a results/self-healing.log
+
+      - name: Build and deploy Student API and Frontend microservices
+        run: |
+          set -euo pipefail
+          eval "$(minikube docker-env)"
+          docker build -t lab9-student-api:v1 --build-arg APP_VERSION=v1 apps/student-api 2>&1 | tee results/api-image-build.log
+          docker build -t lab9-student-api:v2 --build-arg APP_VERSION=v2 apps/student-api 2>&1 | tee results/api-image-v2-build.log
+          docker build -t lab9-student-frontend:v1 apps/student-frontend 2>&1 | tee results/frontend-image-build.log
+          kubectl apply -f student-api.yaml
+          kubectl apply -f student-frontend.yaml
+          kubectl rollout status deployment/student-api --timeout=180s
+          kubectl rollout status deployment/student-frontend --timeout=180s
+          kubectl port-forward service/api-svc 30000:3000 > results/api-port-forward.log 2>&1 &
+          API_PF=$!
+          kubectl port-forward service/frontend-svc 8081:80 > results/frontend-port-forward.log 2>&1 &
+          FRONTEND_PF=$!
+          trap 'kill "$API_PF" "$FRONTEND_PF" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:30000/api/health >/dev/null && curl --fail --silent http://127.0.0.1:8081/ >/dev/null; then break; fi
+            sleep 2
+          done
+          {
+            echo '$ kubectl get pods,deployments,services -o wide'
+            kubectl get pods,deployments,services -o wide
+            echo
+            echo '$ kubectl get all'
+            kubectl get all
+            echo
+            echo '$ GET /api/health'
+            curl --fail --silent --show-error http://127.0.0.1:30000/api/health
+            echo
+            echo '$ GET /api/students'
+            curl --fail --silent --show-error http://127.0.0.1:30000/api/students
+          } 2>&1 | tee results/microservices-all.log
+          node scripts/capture-screenshots.js
+
+      - name: Scale API, rolling update v1 to v2, rollback and debug
+        run: |
+          set -euo pipefail
+          kubectl port-forward service/api-svc 30000:3000 > results/api-port-forward-scale.log 2>&1 &
+          API_PF=$!
+          trap 'kill "$API_PF" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do curl --fail --silent http://127.0.0.1:30000/api/health >/dev/null && break; sleep 2; done
+          {
+            echo '$ kubectl scale deployment/student-api --replicas=5'
+            kubectl scale deployment/student-api --replicas=5
+            kubectl rollout status deployment/student-api --timeout=180s
+            kubectl get pods -l app=student-api -o wide
+            echo '$ Scale back to two replicas'
+            kubectl scale deployment/student-api --replicas=2
+            kubectl rollout status deployment/student-api --timeout=180s
+            echo '$ kubectl set image deployment/student-api api=lab9-student-api:v2'
+            kubectl set image deployment/student-api api=lab9-student-api:v2
+            kubectl rollout status deployment/student-api --timeout=180s
+            kubectl rollout history deployment/student-api
+            echo '$ Verify version v2'
+            curl --fail --silent --show-error http://127.0.0.1:30000/api/version
+            echo
+            echo '$ kubectl rollout undo deployment/student-api'
+            kubectl rollout undo deployment/student-api
+            kubectl rollout status deployment/student-api --timeout=180s
+            echo '$ Verify rollback to version v1'
+            curl --fail --silent --show-error http://127.0.0.1:30000/api/version
+            echo
+            echo '$ kubectl logs deployment/student-api --tail=10'
+            kubectl logs deployment/student-api --tail=10
+            echo '$ kubectl exec deployment/student-api -- node -e ...'
+            kubectl exec deployment/student-api -- node -e "console.log('node runtime exec OK')"
+            echo '$ Recent cluster events'
+            kubectl get events --sort-by=.metadata.creationTimestamp | tail -10
+            echo '$ Final services and pod status'
+            kubectl get pods,deployments,services -o wide
+          } 2>&1 | tee results/scale-update.log
+          curl --fail --silent http://127.0.0.1:30000/api/health >/dev/null
+          kubectl get pods -o json > results/final-pods.json
+
+      - name: Capture terminal screenshots
+        if: always()
+        run: bash scripts/capture-terminal-screenshots.sh
+
+      - name: Upload Minikube reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab9-minikube-results
+          path: |
+            results/
+            screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop Minikube
+        if: always()
+        run: minikube stop || true
+
+      - name: Publish run evidence to repository
+        if: always()
+        run: |
+          printf 'Run: %s\nCommit: %s\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$GITHUB_SHA" > results/RUN-INFO.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A results screenshots
+          if ! git diff --cached --quiet; then
+            git commit -m "Save Lab 9 Minikube run results and screenshots #$GITHUB_RUN_NUMBER"
+            git push
+          fi
