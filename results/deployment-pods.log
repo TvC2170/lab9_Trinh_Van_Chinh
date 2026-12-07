@@ -1,0 +1,56 @@
+$ kubectl get deployments,pods -l app=nginx -o wide
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES         SELECTOR
+deployment.apps/nginx-deployment   3/3     3            3           5s    nginx        nginx:alpine   app=nginx
+
+NAME                                    READY   STATUS    RESTARTS   AGE   IP           NODE       NOMINATED NODE   READINESS GATES
+pod/nginx-deployment-6d6d9b6f87-bhjdh   1/1     Running   0          5s    10.244.0.5   minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-lx7cc   1/1     Running   0          5s    10.244.0.3   minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-s7wtk   1/1     Running   0          5s    10.244.0.4   minikube   <none>           <none>
+$ kubectl describe deployment nginx-deployment
+Name:                   nginx-deployment
+Namespace:              default
+CreationTimestamp:      Mon, 07 Dec 2026 02:47:44 +0000
+Labels:                 app=nginx
+                        lab=devops-lab9
+Annotations:            deployment.kubernetes.io/revision: 1
+Selector:               app=nginx
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=nginx
+           lab=devops-lab9
+  Containers:
+   nginx:
+    Image:      nginx:alpine
+    Port:       80/TCP
+    Host Port:  0/TCP
+    Limits:
+      cpu:     200m
+      memory:  128Mi
+    Requests:
+      cpu:         100m
+      memory:      64Mi
+    Readiness:     http-get http://:80/ delay=2s timeout=1s period=3s successThreshold=1 failureThreshold=3
+    Environment:   <none>
+    Mounts:        <none>
+  Volumes:         <none>
+  Node-Selectors:  <none>
+  Tolerations:     <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   nginx-deployment-6d6d9b6f87 (3/3 replicas created)
+Events:
+  Type    Reason             Age   From                   Message
+  ----    ------             ----  ----                   -------
+  Normal  ScalingReplicaSet  5s    deployment-controller  Scaled up replica set nginx-deployment-6d6d9b6f87 from 0 to 3
+$ kubectl get services
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
+kubernetes         ClusterIP   10.96.0.1        <none>        443/TCP        27s
+nginx-service      ClusterIP   10.104.11.33     <none>        80/TCP         0s
+nginx-service-np   NodePort    10.111.144.187   <none>        80:30080/TCP   0s
