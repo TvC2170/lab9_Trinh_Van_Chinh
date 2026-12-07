@@ -8,7 +8,7 @@ kubeconfig: Configured
 
 $ kubectl get nodes -o wide
 NAME       STATUS   ROLES           AGE   VERSION   INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                         KERNEL-VERSION           CONTAINER-RUNTIME
-minikube   Ready    control-plane   23s   v1.37.0   192.168.49.2   <none>        Debian GNU/Linux 12 (bookworm)   7.0.0-1018-aws (amd64)   containerd://2.3.4
+minikube   Ready    control-plane   25s   v1.37.0   192.168.49.2   <none>        Debian GNU/Linux 12 (bookworm)   7.0.0-1018-aws (amd64)   containerd://2.3.4
 $ kubectl version --client
 Client Version: v1.37.3
 Kustomize Version: v5.8.1

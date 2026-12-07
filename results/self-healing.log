@@ -1,14 +1,14 @@
-Delete pod: nginx-deployment-6d6d9b6f87-bhjdh
-pod "nginx-deployment-6d6d9b6f87-bhjdh" deleted from default namespace
-Replacement pod: nginx-deployment-6d6d9b6f87-rpwfh
+Delete pod: nginx-deployment-6d6d9b6f87-4h2bx
+pod "nginx-deployment-6d6d9b6f87-4h2bx" deleted from default namespace
+Replacement pod: nginx-deployment-6d6d9b6f87-qhzx6
 NAME                                READY   STATUS    RESTARTS   AGE   IP           NODE       NOMINATED NODE   READINESS GATES
-nginx-deployment-6d6d9b6f87-lx7cc   1/1     Running   0          11s   10.244.0.3   minikube   <none>           <none>
-nginx-deployment-6d6d9b6f87-rpwfh   1/1     Running   0          5s    10.244.0.6   minikube   <none>           <none>
-nginx-deployment-6d6d9b6f87-s7wtk   1/1     Running   0          11s   10.244.0.4   minikube   <none>           <none>
+nginx-deployment-6d6d9b6f87-qhzx6   1/1     Running   0          5s    10.244.0.6   minikube   <none>           <none>
+nginx-deployment-6d6d9b6f87-vwf96   1/1     Running   0          12s   10.244.0.4   minikube   <none>           <none>
+nginx-deployment-6d6d9b6f87-zdpnb   1/1     Running   0          12s   10.244.0.5   minikube   <none>           <none>
 NAME                          DESIRED   CURRENT   READY   AGE
-nginx-deployment-6d6d9b6f87   3         3         3       11s
+nginx-deployment-6d6d9b6f87   3         3         3       12s
 $ kubectl get service nginx-service-np
 NAME               TYPE       CLUSTER-IP       EXTERNAL-IP   PORT(S)        AGE
-nginx-service-np   NodePort   10.111.144.187   <none>        80:30080/TCP   8s
+nginx-service-np   NodePort   10.106.220.167   <none>        80:30080/TCP   7s
 $ curl http://127.0.0.1:18080 (NodePort Service via port-forward)
 HTTP 200

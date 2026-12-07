@@ -1,1 +1,85 @@
-Minikube step has not produced output yet.
+$ kubectl scale deployment/student-api --replicas=5
+deployment.apps/student-api scaled
+Waiting for deployment "student-api" rollout to finish: 2 of 5 updated replicas are available...
+Waiting for deployment "student-api" rollout to finish: 3 of 5 updated replicas are available...
+Waiting for deployment "student-api" rollout to finish: 4 of 5 updated replicas are available...
+deployment "student-api" successfully rolled out
+NAME                           READY   STATUS    RESTARTS   AGE   IP            NODE       NOMINATED NODE   READINESS GATES
+student-api-5574c6cf6c-4dl2z   1/1     Running   0          4s    10.244.0.13   minikube   <none>           <none>
+student-api-5574c6cf6c-4lnhp   1/1     Running   0          4s    10.244.0.12   minikube   <none>           <none>
+student-api-5574c6cf6c-4pzgl   1/1     Running   0          4s    10.244.0.11   minikube   <none>           <none>
+student-api-5574c6cf6c-d4j67   1/1     Running   0          17s   10.244.0.7    minikube   <none>           <none>
+student-api-5574c6cf6c-jsc2w   1/1     Running   0          17s   10.244.0.8    minikube   <none>           <none>
+$ Scale back to two replicas
+deployment.apps/student-api scaled
+deployment "student-api" successfully rolled out
+$ kubectl set image deployment/student-api api=lab9-student-api:v2
+deployment.apps/student-api image updated
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "student-api" rollout to finish: 1 old replicas are pending termination...
+deployment "student-api" successfully rolled out
+deployment.apps/student-api 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+$ Verify version v2
+{"version":"v1"}
+$ kubectl rollout undo deployment/student-api
+Warning: resource deployments/student-api was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/student-api rolled back
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "student-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "student-api" rollout to finish: 1 old replicas are pending termination...
+deployment "student-api" successfully rolled out
+$ Verify rollback to version v1
+{"version":"v1"}
+$ kubectl logs deployment/student-api --tail=10
+Found 9 pods, using pod/student-api-5574c6cf6c-d4j67
+Student API v1 listening on :3000
+$ kubectl exec deployment/student-api -- node -e ...
+node runtime exec OK
+$ Recent cluster events
+0s          Normal   ScalingReplicaSet         deployment/student-api                   (combined from similar events): Scaled down replica set student-api-7ccb89ffb8 from 1 to 0
+4s          Normal   SuccessfulCreate          replicaset/student-api-5574c6cf6c        Created pod: student-api-5574c6cf6c-4mns5
+4s          Normal   SuccessfulDelete          replicaset/student-api-7ccb89ffb8        Deleted pod: student-api-7ccb89ffb8-nl6xz
+4s          Normal   Pulled                    pod/student-api-5574c6cf6c-4mns5         Container image "lab9-student-api:v1" already present on machine and can be accessed by the pod
+4s          Normal   Scheduled                 pod/student-api-5574c6cf6c-4mns5         Successfully assigned default/student-api-5574c6cf6c-4mns5 to minikube
+4s          Normal   Killing                   pod/student-api-7ccb89ffb8-nl6xz         Stopping container api
+4s          Normal   Started                   pod/student-api-5574c6cf6c-4mns5         Container started
+4s          Normal   Created                   pod/student-api-5574c6cf6c-4mns5         Container created
+0s          Normal   SuccessfulDelete          replicaset/student-api-7ccb89ffb8        Deleted pod: student-api-7ccb89ffb8-dsf5k
+0s          Normal   Killing                   pod/student-api-7ccb89ffb8-dsf5k         Stopping container api
+$ Final services and pod status
+NAME                                    READY   STATUS        RESTARTS   AGE   IP            NODE       NOMINATED NODE   READINESS GATES
+pod/nginx-deployment-6d6d9b6f87-qhzx6   1/1     Running       0          44s   10.244.0.6    minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-vwf96   1/1     Running       0          51s   10.244.0.4    minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-zdpnb   1/1     Running       0          51s   10.244.0.5    minikube   <none>           <none>
+pod/student-api-5574c6cf6c-4dl2z        1/1     Terminating   0          20s   10.244.0.13   minikube   <none>           <none>
+pod/student-api-5574c6cf6c-4lnhp        1/1     Terminating   0          20s   10.244.0.12   minikube   <none>           <none>
+pod/student-api-5574c6cf6c-4mns5        1/1     Running       0          4s    10.244.0.17   minikube   <none>           <none>
+pod/student-api-5574c6cf6c-4pzgl        1/1     Terminating   0          20s   10.244.0.11   minikube   <none>           <none>
+pod/student-api-5574c6cf6c-d4j67        1/1     Terminating   0          33s   10.244.0.7    minikube   <none>           <none>
+pod/student-api-5574c6cf6c-dhr87        1/1     Running       0          8s    10.244.0.16   minikube   <none>           <none>
+pod/student-api-5574c6cf6c-jsc2w        1/1     Terminating   0          33s   10.244.0.8    minikube   <none>           <none>
+pod/student-api-7ccb89ffb8-dsf5k        1/1     Terminating   0          16s   10.244.0.14   minikube   <none>           <none>
+pod/student-api-7ccb89ffb8-nl6xz        1/1     Terminating   0          12s   10.244.0.15   minikube   <none>           <none>
+pod/student-frontend-8cd564bbf-4kl4n    1/1     Running       0          33s   10.244.0.10   minikube   <none>           <none>
+pod/student-frontend-8cd564bbf-csf6m    1/1     Running       0          33s   10.244.0.9    minikube   <none>           <none>
+
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                     SELECTOR
+deployment.apps/nginx-deployment   3/3     3            3           51s   nginx        nginx:alpine               app=nginx
+deployment.apps/student-api        2/2     2            2           33s   api          lab9-student-api:v1        app=student-api
+deployment.apps/student-frontend   2/2     2            2           33s   frontend     lab9-student-frontend:v1   app=student-frontend
+
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/api-svc            NodePort    10.101.239.63    <none>        3000:30000/TCP   33s   app=student-api
+service/frontend-svc       NodePort    10.106.38.211    <none>        80:30081/TCP     33s   app=student-frontend
+service/kubernetes         ClusterIP   10.96.0.1        <none>        443/TCP          74s   <none>
+service/nginx-service      ClusterIP   10.98.171.84     <none>        80/TCP           44s   app=nginx
+service/nginx-service-np   NodePort    10.106.220.167   <none>        80:30080/TCP     44s   app=nginx

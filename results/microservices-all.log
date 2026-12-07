@@ -1,1 +1,53 @@
-Minikube step has not produced output yet.
+$ kubectl get pods,deployments,services -o wide
+NAME                                    READY   STATUS    RESTARTS   AGE   IP            NODE       NOMINATED NODE   READINESS GATES
+pod/nginx-deployment-6d6d9b6f87-qhzx6   1/1     Running   0          18s   10.244.0.6    minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-vwf96   1/1     Running   0          25s   10.244.0.4    minikube   <none>           <none>
+pod/nginx-deployment-6d6d9b6f87-zdpnb   1/1     Running   0          25s   10.244.0.5    minikube   <none>           <none>
+pod/student-api-5574c6cf6c-d4j67        1/1     Running   0          7s    10.244.0.7    minikube   <none>           <none>
+pod/student-api-5574c6cf6c-jsc2w        1/1     Running   0          7s    10.244.0.8    minikube   <none>           <none>
+pod/student-frontend-8cd564bbf-4kl4n    1/1     Running   0          7s    10.244.0.10   minikube   <none>           <none>
+pod/student-frontend-8cd564bbf-csf6m    1/1     Running   0          7s    10.244.0.9    minikube   <none>           <none>
+
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                     SELECTOR
+deployment.apps/nginx-deployment   3/3     3            3           25s   nginx        nginx:alpine               app=nginx
+deployment.apps/student-api        2/2     2            2           7s    api          lab9-student-api:v1        app=student-api
+deployment.apps/student-frontend   2/2     2            2           7s    frontend     lab9-student-frontend:v1   app=student-frontend
+
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)          AGE   SELECTOR
+service/api-svc            NodePort    10.101.239.63    <none>        3000:30000/TCP   7s    app=student-api
+service/frontend-svc       NodePort    10.106.38.211    <none>        80:30081/TCP     7s    app=student-frontend
+service/kubernetes         ClusterIP   10.96.0.1        <none>        443/TCP          48s   <none>
+service/nginx-service      ClusterIP   10.98.171.84     <none>        80/TCP           18s   app=nginx
+service/nginx-service-np   NodePort    10.106.220.167   <none>        80:30080/TCP     18s   app=nginx
+
+$ kubectl get all
+NAME                                    READY   STATUS    RESTARTS   AGE
+pod/nginx-deployment-6d6d9b6f87-qhzx6   1/1     Running   0          18s
+pod/nginx-deployment-6d6d9b6f87-vwf96   1/1     Running   0          25s
+pod/nginx-deployment-6d6d9b6f87-zdpnb   1/1     Running   0          25s
+pod/student-api-5574c6cf6c-d4j67        1/1     Running   0          7s
+pod/student-api-5574c6cf6c-jsc2w        1/1     Running   0          7s
+pod/student-frontend-8cd564bbf-4kl4n    1/1     Running   0          7s
+pod/student-frontend-8cd564bbf-csf6m    1/1     Running   0          7s
+
+NAME                       TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)          AGE
+service/api-svc            NodePort    10.101.239.63    <none>        3000:30000/TCP   7s
+service/frontend-svc       NodePort    10.106.38.211    <none>        80:30081/TCP     7s
+service/kubernetes         ClusterIP   10.96.0.1        <none>        443/TCP          48s
+service/nginx-service      ClusterIP   10.98.171.84     <none>        80/TCP           18s
+service/nginx-service-np   NodePort    10.106.220.167   <none>        80:30080/TCP     18s
+
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/nginx-deployment   3/3     3            3           25s
+deployment.apps/student-api        2/2     2            2           7s
+deployment.apps/student-frontend   2/2     2            2           7s
+
+NAME                                          DESIRED   CURRENT   READY   AGE
+replicaset.apps/nginx-deployment-6d6d9b6f87   3         3         3       25s
+replicaset.apps/student-api-5574c6cf6c        2         2         2       7s
+replicaset.apps/student-frontend-8cd564bbf    2         2         2       7s
+
+$ GET /api/health
+{"status":"OK","service":"student-api","version":"v1"}
+$ GET /api/students
+{"success":true,"data":[{"id":"SV001","name":"Nguyen Van A","grade":"K20"},{"id":"SV002","name":"Tran Thi B","grade":"K20"},{"id":"SV003","name":"Le Van C","grade":"K21"}],"version":"v1"}
