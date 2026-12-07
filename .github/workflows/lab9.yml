@@ -113,6 +113,7 @@ jobs:
         run: |
           set -euo pipefail
           eval "$(minikube docker-env)"
+          export DOCKER_BUILDKIT=0
           docker build -t lab9-student-api:v1 --build-arg APP_VERSION=v1 apps/student-api 2>&1 | tee results/api-image-build.log
           docker build -t lab9-student-api:v2 --build-arg APP_VERSION=v2 apps/student-api 2>&1 | tee results/api-image-v2-build.log
           docker build -t lab9-student-frontend:v1 apps/student-frontend 2>&1 | tee results/frontend-image-build.log
